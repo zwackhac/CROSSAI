@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<meta name="description" content="ASTRA DUAL AI — collaborative GPT and Claude assistant.">
+<link rel="manifest" href="/manifest.json">
+<title>ASTRA DUAL AI</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#181a20;--line:#292c35;--text:#f3f4f6;--muted:#9ba0ad;--accent:#a9b5ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 900px)/2));position:sticky;top:0;background:#101114ed;backdrop-filter:blur(12px);z-index:2}
+.brand{font-weight:700;letter-spacing:-.4px}.brand span{color:var(--accent)}button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:10px 14px}
+main{max-width:850px;margin:0 auto;padding:32px 18px 150px}.hero{padding:38px 0 26px}.eyebrow{font-size:12px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}.hero h1{font-size:clamp(30px,7vw,48px);letter-spacing:-1.8px;margin:10px 0}.hero p{color:var(--muted);margin:0}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:12px}
+#messages{display:flex;flex-direction:column;gap:18px}.message{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:16px;line-height:1.65;overflow-wrap:anywhere}.message.user{background:#20232c}.who{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:8px;font-weight:700}.answer{white-space:pre-wrap}
+.composer{position:fixed;bottom:0;left:0;right:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 18%);z-index:3}.compose-inner{max-width:850px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;display:flex;gap:10px;align-items:flex-end}.compose-inner textarea{flex:1;resize:none;min-height:44px;max-height:150px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:10px}.send{background:#e8eaff;color:#171923;border:0;font-weight:700;min-width:72px}.hint{text-align:center;color:var(--muted);font-size:11px;margin-top:8px}
+dialog{width:min(480px,calc(100% - 28px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:22px}dialog::backdrop{background:#000b}label{display:block;font-size:13px;color:var(--muted);margin:16px 0 7px}input,select{width:100%;background:#101114;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}.note{font-size:12px;color:var(--muted);line-height:1.5}.status{font-size:12px;color:var(--muted);padding:10px 0}
+@media(min-width:700px){main{padding-top:48px}.hero{padding-top:50px}}
+</style>
+</head>
+<body>
+<header><div class="brand">ASTRA <span>DUAL AI</span></div><button id="settingsBtn">Settings</button></header>
+<main>
+<section class="hero"><div class="eyebrow">One workspace · Two perspectives</div><h1>Think together.</h1><p>Collaborative AI with GPT and Claude. Isang workspace para sa dalawa.</p><div class="pills"><span class="pill" id="gptPill">GPT not configured</span><span class="pill" id="claudePill">Claude not configured</span><span class="pill">English · Filipino</span></div></section>
+<div id="messages"><div class="message"><div class="who">ASTRA</div><div class="answer">Hello! Kumusta? Add your provider API keys in Settings, then send a message to start collaborating.</div></div></div>
+<div class="status" id="status">Ready</div>
+</main>
+<div class="composer"><div class="compose-inner"><textarea id="prompt" rows="1" placeholder="Message ASTRA… / Magtanong kay ASTRA…"></textarea><button class="send" id="sendBtn">Send</button></div><div class="hint">Check important answers. Provider API usage may incur charges and free-tier limits apply.</div></div>
+<dialog id="settings">
+<h2>Provider settings</h2><p class="note">Your keys are kept in this browser tab's memory only and sent over HTTPS with each request. They are not saved to the Worker or local storage. Closing or refreshing this tab clears them.</p>
+<label for="openaiKey">OpenAI API key</label><input id="openaiKey" type="password" autocomplete="off" placeholder="sk-…">
+<label for="claudeKey">Anthropic API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+<label for="openaiModel">GPT model</label><select id="openaiModel"><option value="gpt-4o-mini">gpt-4o-mini</option><option value="gpt-4.1-mini">gpt-4.1-mini</option></select>
+<label for="claudeModel">Claude model</label><select id="claudeModel"><option value="claude-3-5-haiku-latest">Claude 3.5 Haiku</option><option value="claude-3-7-sonnet-latest">Claude 3.7 Sonnet</option></select>
+<div class="row"><button id="closeSettings">Cancel</button><button class="send" id="saveSettings">Use keys</button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);let keys={openaiKey:"",claudeKey:"",openaiModel:"gpt-4o-mini",claudeModel:"claude-3-5-haiku-latest"};
+function updatePills(){$("gptPill").textContent=keys.openaiKey?"GPT ready":"GPT not configured";$("claudePill").textContent=keys.claudeKey?"Claude ready":"Claude not configured"}
+$("settingsBtn").onclick=()=>{$("openaiKey").value=keys.openaiKey;$("claudeKey").value=keys.claudeKey;$("openaiModel").value=keys.openaiModel;$("claudeModel").value=keys.claudeModel;$("settings").showModal()};
+$("closeSettings").onclick=()=>$("settings").close();
+$("saveSettings").onclick=()=>{keys={openaiKey:$("openaiKey").value.trim(),claudeKey:$("claudeKey").value.trim(),openaiModel:$("openaiModel").value,claudeModel:$("claudeModel").value};updatePills();$("settings").close()};
+function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;const who=document.createElement("div");who.className="who";who.textContent=role==="user"?"YOU":"ASTRA · COLLABORATIVE";const body=document.createElement("div");body.className="answer";body.textContent=content;el.append(who,body);$("messages").append(el);window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});return body}
+async function send(){const prompt=$("prompt").value.trim();if(!prompt)return;if(!keys.openaiKey&&!keys.claudeKey){$("settings").showModal();$("status").textContent="Add at least one API key to continue.";return}
+$("prompt").value="";addMessage("user",prompt);const output=addMessage("assistant","Thinking… / Nag-iisip…");$("sendBtn").disabled=true;$("status").textContent="Contacting AI providers…";
+try{const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,...keys})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Request failed");output.textContent=data.results.map(r=>r.answer?"["+r.provider+"]\n"+r.answer:"["+r.provider+" error] "+r.error).join("\n\n----------------\n\n");$("status").textContent=data.mode==="collaborative"?"Both providers responded.":"One provider responded."}
+catch(e){output.textContent="Error: "+e.message;$("status").textContent="Request failed."}finally{$("sendBtn").disabled=false}}
+$("sendBtn").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+updatePills();
+</script>
+</body></html>
